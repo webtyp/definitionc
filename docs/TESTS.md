@@ -131,3 +131,9 @@ Files are in the root of the module (`*_test.go`).
 | [TestParseGenerated_MS2](../parse_generated_test.go) | a generated file with a second struct form is parsed |
 | [TestParseGenerated_MS7](../parse_generated_test.go) | a generated file with a list form is parsed |
 | [TestParseGenerated_NoDB](../parse_generated_test.go) | a generated file of a model without a table is parsed |
+
+## Wire models (`wire_list_test.go`)
+
+| Test | Proves |
+|---|---|
+| `TestWireList_OnlyForModelsSomeoneCanList` | an unexported pure wire model gets no `List` (dead code nobody can use); an exported one keeps it |

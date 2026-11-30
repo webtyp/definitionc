@@ -374,16 +374,21 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 			buf.Write("\t}\n}\n\n")
 		}
 
-		buf.Write(fmt.Sprintf("type %sList []*%s\n\n", info.Name, info.Name))
-		// A list exposes only traversal: it is a sequence of rows and has no columns of
-		// its own, so model.FielderSlice does not embed model.Fielder. The schema comes
-		// from the element, via At/Append.
-		buf.Write(fmt.Sprintf("func (s *%sList) Len() int             { return len(*s) }\n", info.Name))
-		buf.Write(fmt.Sprintf("func (s *%sList) At(i int) model.Fielder { return (*s)[i] }\n", info.Name))
-		buf.Write(fmt.Sprintf("func (s *%sList) Append() model.Fielder  { v := &%s{}; *s = append(*s, v); return v }\n", info.Name, info.Name))
-		buf.Write(fmt.Sprintf("func (s *%sList) IsNil() bool          { return s == nil }\n", info.Name))
-		buf.Write(fmt.Sprintf("func (s *%sList) EncodeFields(_ model.FieldWriter) {}\n", info.Name))
-		buf.Write(fmt.Sprintf("func (s *%sList) DecodeFields(_ model.FieldReader) {}\n\n", info.Name))
+		// A pure wire model the package keeps to itself (unexported, no action) is never a list
+		// of rows: it is no crud entity and no other package can name it, so its List would be
+		// dead code that every consumer's lint flags (mcp, 2026-11-30).
+		if !info.Wire || info.Allow != 0 || isExported(info.Name) {
+			buf.Write(fmt.Sprintf("type %sList []*%s\n\n", info.Name, info.Name))
+			// A list exposes only traversal: it is a sequence of rows and has no columns of
+			// its own, so model.FielderSlice does not embed model.Fielder. The schema comes
+			// from the element, via At/Append.
+			buf.Write(fmt.Sprintf("func (s *%sList) Len() int             { return len(*s) }\n", info.Name))
+			buf.Write(fmt.Sprintf("func (s *%sList) At(i int) model.Fielder { return (*s)[i] }\n", info.Name))
+			buf.Write(fmt.Sprintf("func (s *%sList) Append() model.Fielder  { v := &%s{}; *s = append(*s, v); return v }\n", info.Name, info.Name))
+			buf.Write(fmt.Sprintf("func (s *%sList) IsNil() bool          { return s == nil }\n", info.Name))
+			buf.Write(fmt.Sprintf("func (s *%sList) EncodeFields(_ model.FieldWriter) {}\n", info.Name))
+			buf.Write(fmt.Sprintf("func (s *%sList) DecodeFields(_ model.FieldReader) {}\n\n", info.Name))
+		}
 
 		buf.Write(fmt.Sprintf("func (m *%s) Validate(action byte) error {\n", info.Name))
 		buf.Write("\treturn model.ValidateFields(action, m)\n")
@@ -709,3 +714,6 @@ func writeItem(buf *fmt.Conv, info StructInfo) {
 	}
 	buf.Write(fmt.Sprintf("func (m *%s) Item() model.Item {\n\treturn model.Item{%s}\n}\n\n", info.Name, strings.Join(parts, ", ")))
 }
+
+// isExported reports whether a Go identifier is visible outside its package (starts with an upper-case letter).
+func isExported(name string) bool { return name != "" && name[0] >= 'A' && name[0] <= 'Z' }
