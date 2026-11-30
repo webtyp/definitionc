@@ -83,6 +83,7 @@ The signatures are fixed:
 - A rule file for an action that is not declared `model.AddMyBusinessRule` is an error, so a deleted declaration cannot
   leave a rule behind silently.
 - A model with a `Wire` format may only be read, through its own rule (`rule_<name>_read.go`).
+- A read-only model declared in **another package** is listed with its package (`Entities: []model.Definition{UserModel, me.MeModel}`) and answered by a function, because Go allows no method on another package's type: `func readMe(a crud.CurrentUser, filter *me.Me, args crud.ReadArgs, m *Module) (model.ModelSlice, error)` in `rule_me_read.go`. Its type and codecs are generated in its own package. Only a read-only model (`Allow: model.Read`, no table) may live outside the module.
 
 ### External Calls
 

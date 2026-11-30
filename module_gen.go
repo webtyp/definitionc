@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -21,8 +22,8 @@ const (
 type moduleCode struct {
 	info     *ModuleInfo
 	entities []StructInfo
-	imports  []string // packages the module code needs, beyond what the entities need
-	body     string   // declarations only: no header, no package clause, no imports
+	imports  map[string]string // import path → alias ("" = the last element of the path) of the packages the module code needs, beyond what the entities need
+	body     string            // declarations only: no header, no package clause, no imports
 }
 
 // isStoredEntity: an entity crud persists through a Store (it has a key and is not a transport format).
@@ -38,10 +39,15 @@ func (o *Generator) moduleCode(infos []StructInfo, sourceFile string) (moduleCod
 	if err != nil || mod == nil {
 		return moduleCode{}, err
 	}
-	if err := checkModule(mod, infos, filepath.Dir(sourceFile)); err != nil {
+	dir := filepath.Dir(sourceFile)
+	externals, err := o.externalEntities(mod, dir)
+	if err != nil {
 		return moduleCode{}, err
 	}
-	entities := inEntityOrder(mod, infos)
+	if err := checkModule(mod, infos, dir); err != nil {
+		return moduleCode{}, err
+	}
+	entities := inEntityOrder(mod, append(append([]StructInfo{}, infos...), externals...))
 	return moduleCode{info: mod, entities: entities, imports: moduleImports(entities), body: renderModule(mod, entities)}, nil
 }
 
@@ -60,15 +66,68 @@ func (o *Generator) finishModule(code moduleCode, sourceFile string) error {
 	return writeCallSkeletons(code.entities, filepath.Dir(sourceFile))
 }
 
-// moduleImports is every package renderModule's text names: crud always, storage when a table has a Search rule.
-func moduleImports(entities []StructInfo) []string {
-	out := []string{"webtyp.com/crud"}
+// moduleImports is every package renderModule's text names: crud always, storage when a table has a Search rule,
+// and the package of each entity declared in another one.
+func moduleImports(entities []StructInfo) map[string]string {
+	out := map[string]string{"webtyp.com/crud": ""}
 	for _, e := range entities {
 		if isStoredEntity(e) && e.Rules.Read == uint8(model.AddMyBusinessRule) {
-			return append(out, "webtyp.com/storage")
+			out["webtyp.com/storage"] = ""
+		}
+		if e.ImportPath != "" {
+			out[e.ImportPath] = e.Qualifier
 		}
 	}
 	return out
+}
+
+// externalEntities reads the model of each entity Definition.Entities lists from another package. Only a read-only
+// entity may live there: its type and codecs are generated in its own package, and the module only answers the read.
+func (o *Generator) externalEntities(mod *ModuleInfo, dir string) ([]StructInfo, error) {
+	var out []StructInfo
+	for _, ent := range mod.Entities {
+		if ent.Qualifier == "" {
+			continue
+		}
+		pkgDir, err := packageDir(dir, ent.ImportPath)
+		if err != nil {
+			return nil, fmt.Errf(errExternalPackageDir, ent.Qualifier, ent.Name, ent.ImportPath, err.Error())
+		}
+		defs, err := o.packageDefinitions(pkgDir)
+		if err != nil {
+			return nil, err
+		}
+		found := false
+		for _, d := range defs {
+			if d.Name != ent.Name {
+				continue
+			}
+			if !isReport(d) {
+				return nil, fmt.Errf(errExternalNotReadOnly, ent.Qualifier, ent.Name)
+			}
+			d.PackageName, d.ImportPath, d.Qualifier = mod.Package, ent.ImportPath, ent.Qualifier
+			out, found = append(out, d), true
+		}
+		if !found {
+			return nil, fmt.Errf(errExternalNotDeclared, ent.Qualifier, ent.Name, ent.ImportPath, ent.Name)
+		}
+	}
+	return out, nil
+}
+
+// packageDir is the directory of importPath as the module in dir resolves it (replace directives and the module
+// cache included), without loading its dependencies: go list -find -f {{.Dir}}.
+func packageDir(dir, importPath string) (string, error) {
+	cmd := exec.Command("go", "list", "-find", "-f", "{{.Dir}}", importPath)
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	if err != nil {
+		if ee, ok := err.(*exec.ExitError); ok {
+			return "", fmt.Err(strings.TrimSpace(string(ee.Stderr)))
+		}
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
 }
 
 // checkModule refuses a module whose listed handlers and declared entities disagree, or that has no Module type.
@@ -78,7 +137,11 @@ func checkModule(mod *ModuleInfo, infos []StructInfo, dir string) error {
 		declared[e.Name] = true
 	}
 	listed := make(map[string]bool, len(mod.Entities))
-	for _, h := range mod.Entities {
+	for _, ent := range mod.Entities {
+		if ent.Qualifier != "" {
+			continue // checked by externalEntities
+		}
+		h := ent.Name
 		if !declared[h] {
 			return fmt.Errf("Definition.Entities lists %sModel, but no model.Definition named %sModel is declared in definition.go", h, h)
 		}
@@ -140,9 +203,9 @@ func typeDeclared(node *ast.File, name string) bool {
 // inEntityOrder returns the entities of the module in the order of Definition.Entities.
 func inEntityOrder(mod *ModuleInfo, infos []StructInfo) []StructInfo {
 	out := make([]StructInfo, 0, len(mod.Entities))
-	for _, h := range mod.Entities {
+	for _, ent := range mod.Entities {
 		for _, e := range infos {
-			if e.Name == h {
+			if e.Name == ent.Name && e.Qualifier == ent.Qualifier {
 				out = append(out, e)
 			}
 		}
@@ -207,5 +270,13 @@ func renderStoredEntity(b *strings.Builder, e StructInfo) {
 }
 
 func renderReport(b *strings.Builder, e StructInfo) {
-	b.WriteString(fmt.Sprintf("\treg.AddReadOnlyEntity(&%s{}, func() model.Model { return &%s{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {\n\t\treturn (&%s{}).Read(a, filter.(*%s), args, m)\n\t})\n", e.Name, e.Name, e.Name, e.Name))
+	t := e.typeRef()
+	call := fmt.Sprintf("(&%s{}).Read(a, filter.(*%s), args, m)", t, t)
+	if e.Qualifier != "" {
+		call = fmt.Sprintf("%s(a, filter.(*%s), args, m)", externalReadFunc(e), t) // Go allows no method on another package's type
+	}
+	b.WriteString(fmt.Sprintf("\treg.AddReadOnlyEntity(&%s{}, func() model.Model { return &%s{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {\n\t\treturn %s\n\t})\n", t, t, call))
 }
+
+// externalReadFunc is the rule function that answers a read-only entity of another package: me.Me → readMe.
+func externalReadFunc(e StructInfo) string { return verbRead + e.Name }

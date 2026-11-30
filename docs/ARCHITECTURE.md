@@ -107,6 +107,13 @@ like any model. Every entity with `Allow` must be listed in `Entities`, every li
 package must have a `type Module` (written in `module.go`). Those checks run before anything is written, so a mismatch
 leaves the package as it was.
 
+`Entities` may also name a **read-only model of another package** (`me.MeModel`): the browser can then import that
+package (the type and its codecs) without importing the module and its server code. `definitionc` finds the package
+with `go list -find -f {{.Dir}}` from the import of `definition.go`, reads its definitions, and refuses anything that is
+not read-only (`Allow: model.Read`, no table). The module mounts it with `reg.AddReadOnlyEntity(&me.Me{}, …)` and answers
+it with the function `read<Entity>` (Go allows no method on a type of another package); the module's
+`definition_gen.go` generates no type for it.
+
 The generator appends `ModelName()`, `Definition()` and `MountOperations(reg crud.Registry)` to `definition_gen.go`, the
 one generated file of the package. `MountOperations` offers each entity through `reg.AddStoredEntity` (a table) or
 `reg.AddReadOnlyEntity` (a model without a table, or a `Wire` format), with the `Rules` of the model. The store of each

@@ -90,11 +90,20 @@ const (
 	tokEntity  = "{{entity}}"
 	tokMethod  = "{{method}}"
 	tokCall    = "{{call}}"
+	// tokFunc, tokImport and tokQualifier fill the read rule of an entity of another package.
+	tokFunc      = "{{func}}"
+	tokImport    = "{{import}}"
+	tokQualifier = "{{qualifier}}"
 )
 
 // skeleton returns the source of the rule file of verb for entity e.
 func skeleton(e StructInfo, verb string) string {
-	return strings.NewReplacer(tokPackage, e.PackageName, tokType, e.Name, tokEntity, e.ModelName).Replace(skeletonText(verb))
+	text := skeletonText(verb)
+	if e.Qualifier != "" {
+		text = skeletonExternalRead // only a read-only entity may come from another package
+	}
+	return strings.NewReplacer(tokPackage, e.PackageName, tokType, e.typeRef(), tokEntity, e.ModelName,
+		tokFunc, externalReadFunc(e), tokImport, e.ImportPath, tokQualifier, e.Qualifier).Replace(text)
 }
 
 func skeletonText(verb string) string {
@@ -233,6 +242,25 @@ import (
 // Read responde la lectura de {{entity}}, que no es una tabla: tú produces las filas. filter trae los campos que envió quien llama.
 // crud ya validó los argumentos, aplicó el tope de página y comprobó el permiso antes de llamarte.
 func (p *{{type}}) Read(a crud.CurrentUser, filter *{{type}}, args crud.ReadArgs, m *Module) (model.ModelSlice, error) {
+	// COMPLETA TU REGLA DE NEGOCIO AQUÍ (leer {{entity}}) y termina con: return rows, rejected
+	var rows model.ModelSlice // las filas que respondes
+	var rejected error        // el rechazo de tu regla; nil si todo está bien
+}
+`
+
+// skeletonExternalRead is the read rule of an entity declared in another package (Entities: []model.Definition{me.MeModel}):
+// a function, because Go allows no method on another package's type.
+const skeletonExternalRead = `package {{pkg}}
+
+import (
+	{{qualifier}} "{{import}}"
+	"webtyp.com/crud"
+	"webtyp.com/model"
+)
+
+// {{func}} responde la lectura de {{entity}} ({{type}}, declarado en {{import}}): tú produces las filas. filter trae los campos que envió quien llama.
+// crud ya validó los argumentos, aplicó el tope de página y comprobó el permiso antes de llamarte.
+func {{func}}(a crud.CurrentUser, filter *{{type}}, args crud.ReadArgs, m *Module) (model.ModelSlice, error) {
 	// COMPLETA TU REGLA DE NEGOCIO AQUÍ (leer {{entity}}) y termina con: return rows, rejected
 	var rows model.ModelSlice // las filas que respondes
 	var rejected error        // el rechazo de tu regla; nil si todo está bien

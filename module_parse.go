@@ -43,11 +43,53 @@ func (g *Generator) parseModuleInFile(path string) (*ModuleInfo, error) {
 				if !ok || !isModuleDefinitionType(cl.Type) {
 					continue
 				}
-				return parseModule(node.Name.Name, cl)
+				return parseModule(node, cl)
 			}
 		}
 	}
 	return nil, nil
+}
+
+// parseModuleEntity reads one element of Definition.Entities: XModel of this package, or pkg.XModel of a package
+// definition.go imports.
+func parseModuleEntity(node *ast.File, e ast.Expr) (ModuleEntity, error) {
+	var qualifier string
+	id, ok := e.(*ast.Ident)
+	if sel, isSel := e.(*ast.SelectorExpr); isSel {
+		if pkg, isIdent := sel.X.(*ast.Ident); isIdent {
+			qualifier, id, ok = pkg.Name, sel.Sel, true
+		}
+	}
+	if !ok || !strings.HasSuffix(id.Name, modelSuffix) || id.Name == modelSuffix {
+		return ModuleEntity{}, fmt.Errf("Definition.Entities: each handler must be written XModel (the variable of its model.Definition), got %s", exprToString(e))
+	}
+	ent := ModuleEntity{Name: strings.TrimSuffix(id.Name, modelSuffix), Qualifier: qualifier}
+	if qualifier == "" {
+		return ent, nil
+	}
+	ent.ImportPath = importPathOf(node, qualifier)
+	if ent.ImportPath == "" {
+		return ModuleEntity{}, fmt.Errf(errExternalNoImport, qualifier, ent.Name, qualifier)
+	}
+	return ent, nil
+}
+
+// importPathOf is the path of the import definition.go names qualifier: its alias, or the last element of the path.
+func importPathOf(node *ast.File, qualifier string) string {
+	for _, imp := range node.Imports {
+		path, err := strconv.Unquote(imp.Path.Value)
+		if err != nil {
+			continue
+		}
+		name := path[strings.LastIndex(path, "/")+1:]
+		if imp.Name != nil {
+			name = imp.Name.Name
+		}
+		if name == qualifier {
+			return path
+		}
+	}
+	return ""
 }
 
 func isModuleDefinitionType(t ast.Expr) bool {
@@ -55,8 +97,8 @@ func isModuleDefinitionType(t ast.Expr) bool {
 	return s == moduleDefinition || strings.HasSuffix(s, "."+moduleDefinition)
 }
 
-func parseModule(pkg string, cl *ast.CompositeLit) (*ModuleInfo, error) {
-	info := &ModuleInfo{Package: pkg}
+func parseModule(node *ast.File, cl *ast.CompositeLit) (*ModuleInfo, error) {
+	info := &ModuleInfo{Package: node.Name.Name}
 	for _, elt := range cl.Elts {
 		kv, ok := elt.(*ast.KeyValueExpr)
 		if !ok {
@@ -75,11 +117,11 @@ func parseModule(pkg string, cl *ast.CompositeLit) (*ModuleInfo, error) {
 				return nil, fmt.Err(errHandlersShape)
 			}
 			for _, e := range list.Elts {
-				id, ok := e.(*ast.Ident)
-				if !ok || !strings.HasSuffix(id.Name, modelSuffix) || id.Name == modelSuffix {
-					return nil, fmt.Errf("Definition.Entities: each handler must be written XModel (the variable of its model.Definition), got %s", exprToString(e))
+				ent, err := parseModuleEntity(node, e)
+				if err != nil {
+					return nil, err
 				}
-				info.Entities = append(info.Entities, strings.TrimSuffix(id.Name, modelSuffix))
+				info.Entities = append(info.Entities, ent)
 			}
 		}
 	}

@@ -105,8 +105,8 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 		}
 	}
 
-	for _, path := range code.imports {
-		kindImports[path] = ""
+	for path, alias := range code.imports {
+		kindImports[path] = alias
 	}
 	buf.Write("import (\n")
 	buf.Write("\t\"webtyp.com/model\"\n")

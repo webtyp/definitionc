@@ -46,6 +46,16 @@
 | `TestGenerate_CompositeItemID` | a composite key is joined with `model.JoinKey` in `Item()` |
 | `TestGenerate_NoBuildTag` | the generated module file carries no build tag |
 
+## An entity of another package (`module_external_test.go`)
+
+| Test | Proves |
+|---|---|
+| `TestModule_ExternalReport` | `Entities: []model.Definition{VisitModel, view.ViewModel}` mounts `&view.View{}` through `reg.AddReadOnlyEntity`, answered by `readView(a, filter.(*view.View), args, m)`, imports the package and generates no `View` type |
+| `TestModule_ExternalReportSkeleton` | the missing `rule_view_read.go` is written as the function `readView`, importing the package |
+| `TestModule_ExternalStoredRefused` | an entity of another package with a table is refused with its error, literal |
+| `TestModule_ExternalUnknownModel` | `view.OtherModel`, not declared in the package, is refused with its error |
+| `TestModule_ExternalUnimportedPackage` | `foo.ViewModel` without an import named `foo` is refused with its error |
+
 ## Revision field (`revision_test.go`)
 
 | Test | Proves |
