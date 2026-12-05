@@ -4,7 +4,7 @@ go 1.26.8
 
 require (
 	webtyp.com/fmt v1.0.3
-	webtyp.com/model v0.2.24
+	webtyp.com/model v0.2.30
 	webtyp.com/modfind v0.0.11
 )
 
