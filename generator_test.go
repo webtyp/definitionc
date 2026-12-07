@@ -891,3 +891,72 @@ var NoteModel = model.Definition{
 		t.Errorf("a regular definition must not generate Wire():\n%s", s)
 	}
 }
+
+// generateSource runs the generator over src and returns the generated file, or the error.
+func generateSource(t *testing.T, src string) (string, error) {
+	t.Helper()
+	tmpFile := writeTemp(t, src)
+	g := New()
+	node, _ := parser.ParseFile(token.NewFileSet(), tmpFile, nil, parser.ParseComments)
+	infos, err := g.parseDefinitionsInFile(tmpFile)
+	if err != nil {
+		return "", err
+	}
+	if err := g.resolveStorage(infos, node); err != nil {
+		return "", err
+	}
+	if err := g.GenerateForFile(infos, tmpFile); err != nil {
+		return "", err
+	}
+	content, err := os.ReadFile(strings.TrimSuffix(tmpFile, ".go") + "_gen.go")
+	return string(content), err
+}
+
+const parentChildSource = `package p
+import "webtyp.com/model"
+var VisitModel = model.Definition{
+	Name: "visit",
+	Allow: model.Create | model.Read,
+	Rules: model.Rules{Create: model.HaveNoBusinessRule, Read: model.HaveNoBusinessRule},
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}},
+		{Name: "reason", Type: model.Text(), Item: model.ItemLabel},
+	},
+}
+var NoteModel = model.Definition{
+	Name: "note",
+	Allow: model.Create | model.Read,
+	Rules: model.Rules{Create: model.HaveNoBusinessRule, Read: model.HaveNoBusinessRule},
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}},
+		{Name: "visit_id", Type: model.Text(), Ref: &VisitModel, DB: &model.FieldDB{RefColumn: "id"}, ShownInParentForm: true},
+		{Name: "text", Type: model.Text(), Item: model.ItemLabel},
+	},
+}
+`
+
+// A foreign key marked ShownInParentForm makes the parent list that child in Children().
+func TestGenerate_ShownInParentFormWritesParentChildren(t *testing.T) {
+	s, err := generateSource(t, parentChildSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "func (*Visit) Children() []model.Child {\n\treturn []model.Child{\n\t\t{Definition: &NoteModel, ParentField: \"visit_id\", NewList: func() model.TableSlice { return &NoteList{} }},\n\t}\n}"
+	if !strings.Contains(s, want) {
+		t.Errorf("missing Children() on the parent:\n%s", s)
+	}
+	if strings.Contains(s, "func (*Note) Children()") {
+		t.Error("a table nobody shows has no Children()")
+	}
+	if _, err := parser.ParseFile(token.NewFileSet(), "gen.go", s, parser.AllErrors); err != nil {
+		t.Errorf("generated file does not parse: %v", err)
+	}
+}
+
+// The mark needs the foreign key it rides on.
+func TestGenerate_ShownInParentFormNeedsRef(t *testing.T) {
+	src := strings.Replace(parentChildSource, `Ref: &VisitModel, DB: &model.FieldDB{RefColumn: "id"}, `, "", 1)
+	if _, err := generateSource(t, src); err == nil || !strings.Contains(err.Error(), "ShownInParentForm needs Ref") {
+		t.Fatalf("want the missing Ref named, got %v", err)
+	}
+}

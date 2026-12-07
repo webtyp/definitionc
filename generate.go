@@ -403,6 +403,7 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 		}
 
 		writeItem(buf, info)
+		writeChildren(buf, info, defs, sourceFile)
 
 		if !info.NoDB {
 			// Metadata Descriptors
@@ -717,3 +718,27 @@ func writeItem(buf *fmt.Conv, info StructInfo) {
 
 // isExported reports whether a Go identifier is visible outside its package (starts with an upper-case letter).
 func isExported(name string) bool { return name != "" && name[0] >= 'A' && name[0] <= 'Z' }
+
+// writeChildren writes Children() on a table whose rows other tables of the same package show in its form: every
+// foreign key marked ShownInParentForm that points at it. A table nobody shows gets no method.
+func writeChildren(buf *fmt.Conv, info StructInfo, defs []StructInfo, sourceFile string) {
+	var rows []string
+	for _, d := range defs {
+		if filepath.Dir(d.SourceFile) != filepath.Dir(sourceFile) {
+			continue
+		}
+		for _, f := range d.Fields {
+			if f.ShownInParentForm && strings.TrimPrefix(f.Ref, "&") == info.Name+"Model" {
+				rows = append(rows, fmt.Sprintf("\t\t{Definition: &%sModel, ParentField: \"%s\", NewList: func() model.TableSlice { return &%sList{} }},\n", d.Name, f.ColumnName, d.Name))
+			}
+		}
+	}
+	if len(rows) == 0 {
+		return
+	}
+	buf.Write(fmt.Sprintf("func (*%s) Children() []model.Child {\n\treturn []model.Child{\n", info.Name))
+	for _, r := range rows {
+		buf.Write(r)
+	}
+	buf.Write("\t}\n}\n\n")
+}

@@ -45,13 +45,16 @@ type FieldInfo struct {
 	OnDelete        string
 	Item            model.ItemSlot // list-item slot from Field.Item; ItemNone when absent
 	Options         string         // Definition var name from Field.Options (e.g. "ZoneModel"); "" when absent
-	IsPK            bool
-	OldName         string
-	GoType          string
-	IsPointer       bool // true if the original field is *T (only meaningful for FieldStruct)
-	OmitEmpty       bool
-	Exclude         bool
-	HasDB           bool
+	// ShownInParentForm: this foreign key shows the table's rows in the form of the record it points at
+	// (model.Field.ShownInParentForm); the parent's Children() is generated from it.
+	ShownInParentForm bool
+	IsPK              bool
+	OldName           string
+	GoType            string
+	IsPointer         bool // true if the original field is *T (only meaningful for FieldStruct)
+	OmitEmpty         bool
+	Exclude           bool
+	HasDB             bool
 	// Permitted config — populated from validate:"..." tag
 	Letters bool
 	Tilde   bool

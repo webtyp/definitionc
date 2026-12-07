@@ -322,6 +322,8 @@ func (g *Generator) parseField(cl *ast.CompositeLit) (FieldInfo, error) {
 			fi.Options = parseRef(kv.Value)
 		case "Ref":
 			fi.Ref = parseRef(kv.Value)
+		case "ShownInParentForm":
+			fi.ShownInParentForm = exprToBool(kv.Value)
 		case "Permitted":
 			g.parsePermitted(kv.Value, &fi)
 		}
@@ -329,6 +331,9 @@ func (g *Generator) parseField(cl *ast.CompositeLit) (FieldInfo, error) {
 
 	if fi.KindConstructor == "" {
 		return FieldInfo{}, fmt.Err(fmt.Sprintf("field %s: kind required", fi.ColumnName))
+	}
+	if fi.ShownInParentForm && (fi.Ref == "" || strings.Contains(fi.Ref, ".")) {
+		return FieldInfo{}, fmt.Err(fmt.Sprintf(errShownInParentNeedsRef, fi.ColumnName))
 	}
 
 	// Composition refs come from the constructor argument, not Ref:
@@ -439,6 +444,10 @@ func (g *Generator) parsePermitted(expr ast.Expr, fi *FieldInfo) {
 }
 
 const errUnknownItemSlot = "field %s: unknown Item slot %s (use model.ItemLabel, model.ItemDescription or model.ItemBadge)"
+
+// errShownInParentNeedsRef: ShownInParentForm marks a foreign key, so it rides on a Ref to a Definition of the same
+// package (the parent whose Children() definitionc writes).
+const errShownInParentNeedsRef = "field %s: ShownInParentForm needs Ref to a Definition of this package (the parent that shows these rows)"
 
 // itemSlotOf maps the selector written in a Definition (model.ItemLabel, or ItemLabel
 // with a dot-import) to its slot.

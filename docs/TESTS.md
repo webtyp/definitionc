@@ -123,6 +123,8 @@ Files are in the root of the module (`*_test.go`).
 | [TestParseDefinition_UnknownItemSlotFails](../generator_test.go) | an unknown item slot is refused |
 | [TestParseDefinition_RowKeyRejected](../generator_test.go) | the replaced `Row` key is rejected |
 | [TestGenerate_ItemMethod](../generator_test.go) | `Item()` is generated from the item slots |
+| [TestGenerate_ShownInParentFormWritesParentChildren](../generator_test.go) | a foreign key marked `ShownInParentForm` writes `Children()` on the parent it points at; a table nobody shows gets none |
+| [TestGenerate_ShownInParentFormNeedsRef](../generator_test.go) | `ShownInParentForm` without a `Ref` to a Definition of the package is refused, naming the field |
 | [TestGenerate_ItemOneDescriptionNoJoin](../generator_test.go) | one description is used without `JoinItem` |
 | [TestGenerate_ItemDateBadgeIsSeconds](../generator_test.go) | a date badge is rendered in seconds |
 | [TestGenerate_NoMarksNoItem](../generator_test.go) | a model with no item marks gets no `Item()` |
