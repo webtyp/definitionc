@@ -6,7 +6,7 @@ module webtyp.com/definitionc/tests
 go 1.26.8
 
 require (
-	webtyp.com/definitionc v0.1.54
+	webtyp.com/definitionc v0.1.55
 	webtyp.com/json v0.5.40
 	webtyp.com/model v0.2.32
 	webtyp.com/orm v0.12.45
@@ -16,7 +16,7 @@ require (
 require (
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/crud v0.0.34 // indirect
-	webtyp.com/definitioncheck v0.0.10 // indirect
+	webtyp.com/definitioncheck v0.0.14 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.17 // indirect
 	webtyp.com/files v0.0.4 // indirect
