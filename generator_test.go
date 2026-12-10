@@ -810,6 +810,42 @@ var EventModel = model.Definition{
 	}
 }
 
+// A field marked ItemFiles fills Item.Files with the count as text: the list draws a clip and the number.
+func TestGenerate_ItemFilesIsTheCountAsText(t *testing.T) {
+	src := `package p
+import "webtyp.com/model"
+var VisitModel = model.Definition{
+	Name: "visit",
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}},
+		{Name: "reason", Type: model.Text(), Item: model.ItemLabel},
+		{Name: "attachment_count", Type: model.Int(), Item: model.ItemFiles},
+	},
+}
+`
+	tmpFile := writeTemp(t, src)
+	g := New()
+	fset := token.NewFileSet()
+	node, _ := parser.ParseFile(fset, tmpFile, nil, parser.ParseComments)
+	infos, err := g.parseDefinitionsInFile(tmpFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := g.resolveStorage(infos, node); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.GenerateForFile(infos, tmpFile); err != nil {
+		t.Fatal(err)
+	}
+	content, err := os.ReadFile(strings.TrimSuffix(tmpFile, ".go") + "_gen.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(content), "Files: fmt.Convert(m.AttachmentCount).String()") {
+		t.Errorf("expected the file count in Item.Files, got:\n%s", content)
+	}
+}
+
 func TestGenerate_NoMarksNoItem(t *testing.T) {
 	src := `package p
 import "webtyp.com/model"
@@ -958,5 +994,38 @@ func TestGenerate_ShownInParentFormNeedsRef(t *testing.T) {
 	src := strings.Replace(parentChildSource, `Ref: &VisitModel, DB: &model.FieldDB{RefColumn: "id"}, `, "", 1)
 	if _, err := generateSource(t, src); err == nil || !strings.Contains(err.Error(), "ShownInParentForm needs Ref") {
 		t.Fatalf("want the missing Ref named, got %v", err)
+	}
+}
+
+// One row per parent describes how the parent's form shows the child: it needs the mark that shows it.
+func TestGenerate_OneRowPerParentNeedsShownInParentForm(t *testing.T) {
+	src := strings.Replace(parentChildSource, "ShownInParentForm: true", "OneRowPerParent: true", 1)
+	if _, err := generateSource(t, src); err == nil || !strings.Contains(err.Error(), "OneRowPerParent needs ShownInParentForm") {
+		t.Fatalf("want the missing ShownInParentForm named, got %v", err)
+	}
+}
+
+// The kind is kept exactly as written, whatever Go expression it is: a size computed with a shift and a method
+// chained on the constructor reach the generated file and the storage probe untouched.
+func TestParseDefinition_KindKeptAsWritten(t *testing.T) {
+	src := `package p
+import (
+	"webtyp.com/input"
+	"webtyp.com/model"
+)
+var NoteModel = model.Definition{
+	Name: "note",
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}},
+		{Name: "file", Type: input.ScanFile(25 << 20).KeepsFullQuality()},
+	},
+}
+`
+	infos, err := New().parseDefinitionsInFile(writeTemp(t, src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := infos[0].Fields[1].KindConstructor; got != "input.ScanFile(25 << 20).KeepsFullQuality()" {
+		t.Errorf("the kind must be kept as written, got %q", got)
 	}
 }

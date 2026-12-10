@@ -164,3 +164,41 @@ var _schemaX = []model.Field{
 		t.Errorf("expected nil for unknown type, got %v", fields[1].Type)
 	}
 }
+
+func TestParseGenerated_DescriptorMarksTable(t *testing.T) {
+	content := `package test
+import "webtyp.com/fmt"
+
+func (m *User) ModelName() string { return "users" }
+var _schemaUser = []model.Field{
+	{Name: "id", Type: model.FieldInt, DB: &model.FieldDB{PK: true, AutoInc: true}},
+	{Name: "name", Type: model.FieldText, NotNull: true},
+}
+var User_ = struct{ Id string }{Id: "id"}
+func (m *User) Schema() []model.Field { return _schemaUser }
+func (m *User) Pointers() []any     { return nil }
+
+func (m *FormArgs) ModelName() string { return "form_args" }
+var _schemaFormArgs = []model.Field{
+	{Name: "sql", Type: model.FieldText, NotNull: true},
+}
+func (m *FormArgs) Schema() []model.Field { return _schemaFormArgs }
+func (m *FormArgs) Pointers() []any     { return nil }
+`
+	tmpDir, _ := os.MkdirTemp("", "definitionc_test")
+	defer os.RemoveAll(tmpDir)
+
+	path := filepath.Join(tmpDir, "user_gen.go")
+	os.WriteFile(path, []byte(content), 0644)
+
+	schemas, err := parseGenerated(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := schemas["users"]; !ok {
+		t.Error("expected table users to be in schemas")
+	}
+	if _, ok := schemas["form_args"]; ok {
+		t.Error("orm:no_db struct form_args must not appear in schemas")
+	}
+}

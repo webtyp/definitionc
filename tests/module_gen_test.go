@@ -310,3 +310,21 @@ func TestModule_ListsOnlyAfterSearchIsGenerated(t *testing.T) {
 		t.Error("a definition without the flag generated ListsOnlyAfterSearch()")
 	}
 }
+
+func TestModule_KeepVersionsIsGenerated(t *testing.T) {
+	const want = "func (*Patient) KeepVersions() model.Days { return PatientModel.KeepVersions }"
+	flagged := moduleSource("PatientModel", strings.Replace(patientModel, "Name:  \"patient\",", "Name:  \"patient\", KeepVersions: model.Years(15),", 1))
+	dir, err := generate(t, flagged, file{"module.go", moduleType})
+	if err != nil {
+		t.Fatalf("Run failed: %v", err)
+	}
+	wantContains(t, squash(read(t, dir, "definition_gen.go")), want)
+
+	dir, err = generate(t, moduleSource("PatientModel", patientModel), file{"module.go", moduleType})
+	if err != nil {
+		t.Fatalf("Run failed: %v", err)
+	}
+	if strings.Contains(read(t, dir, "definition_gen.go"), "KeepVersions()") {
+		t.Error("a definition without KeepVersions generated KeepVersions()")
+	}
+}

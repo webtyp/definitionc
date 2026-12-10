@@ -48,13 +48,15 @@ type FieldInfo struct {
 	// ShownInParentForm: this foreign key shows the table's rows in the form of the record it points at
 	// (model.Field.ShownInParentForm); the parent's Children() is generated from it.
 	ShownInParentForm bool
-	IsPK              bool
-	OldName           string
-	GoType            string
-	IsPointer         bool // true if the original field is *T (only meaningful for FieldStruct)
-	OmitEmpty         bool
-	Exclude           bool
-	HasDB             bool
+	// OneRowPerParent: the parent holds at most one row of this table, drawn in place of its own fields
+	OneRowPerParent bool
+	IsPK            bool
+	OldName         string
+	GoType          string
+	IsPointer       bool // true if the original field is *T (only meaningful for FieldStruct)
+	OmitEmpty       bool
+	Exclude         bool
+	HasDB           bool
 	// Permitted config — populated from validate:"..." tag
 	Letters bool
 	Tilde   bool
@@ -75,6 +77,7 @@ type StructInfo struct {
 	NoDB                 bool
 	Wire                 bool // model.Definition{Wire: true}: a transport format, never a form
 	ListsOnlyAfterSearch bool // model.Definition{ListsOnlyAfterSearch: true}: definitionc generates ListsOnlyAfterSearch()
+	KeepVersions         bool // model.Definition{KeepVersions: …}: definitionc generates KeepVersions()
 	Allow                uint8
 	Rules                RulesInfo // Definition.Rules as written
 	MFA                  uint8     // Definition.MFA as written (a set of actions)

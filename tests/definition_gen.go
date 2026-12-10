@@ -4,7 +4,6 @@ package tests
 
 import (
 	"webtyp.com/model"
-	"webtyp.com/orm"
 	"webtyp.com/time"
 )
 
@@ -80,23 +79,6 @@ var User_ = struct {
 	Avatar: "avatar",
 }
 
-func ReadOneUser(qb *orm.QB, model *User) (*User, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllUser(qb *orm.QB) (UserList, error) {
-	var results UserList
-	err := qb.ReadAll(
-		func() model.Model { return &User{} },
-		func(m model.Model) { results = append(results, m.(*User)) },
-	)
-	return results, err
-}
-
 type Order struct {
 	Id string
 	UserId int64
@@ -147,23 +129,6 @@ var Order_ = struct {
 	Id: "id",
 	UserId: "user_id",
 	Total: "total",
-}
-
-func ReadOneOrder(qb *orm.QB, model *Order) (*Order, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllOrder(qb *orm.QB) (OrderList, error) {
-	var results OrderList
-	err := qb.ReadAll(
-		func() model.Model { return &Order{} },
-		func(m model.Model) { results = append(results, m.(*Order)) },
-	)
-	return results, err
 }
 
 func (m *Order) SchemaExt() []model.FieldExt {
@@ -233,23 +198,6 @@ var ModelWithIgnored_ = struct {
 	Score: "score",
 }
 
-func ReadOneModelWithIgnored(qb *orm.QB, model *ModelWithIgnored) (*ModelWithIgnored, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllModelWithIgnored(qb *orm.QB) (ModelWithIgnoredList, error) {
-	var results ModelWithIgnoredList
-	err := qb.ReadAll(
-		func() model.Model { return &ModelWithIgnored{} },
-		func(m model.Model) { results = append(results, m.(*ModelWithIgnored)) },
-	)
-	return results, err
-}
-
 type MultiA struct {
 	Id string
 	Name string
@@ -297,23 +245,6 @@ var MultiA_ = struct {
 	Name: "name",
 }
 
-func ReadOneMultiA(qb *orm.QB, model *MultiA) (*MultiA, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllMultiA(qb *orm.QB) (MultiAList, error) {
-	var results MultiAList
-	err := qb.ReadAll(
-		func() model.Model { return &MultiA{} },
-		func(m model.Model) { results = append(results, m.(*MultiA)) },
-	)
-	return results, err
-}
-
 type MultiB struct {
 	Id string
 	Value int64
@@ -359,23 +290,6 @@ var MultiB_ = struct {
 }{
 	Id: "id",
 	Value: "value",
-}
-
-func ReadOneMultiB(qb *orm.QB, model *MultiB) (*MultiB, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllMultiB(qb *orm.QB) (MultiBList, error) {
-	var results MultiBList
-	err := qb.ReadAll(
-		func() model.Model { return &MultiB{} },
-		func(m model.Model) { results = append(results, m.(*MultiB)) },
-	)
-	return results, err
 }
 
 type NumericTypes struct {
@@ -430,23 +344,6 @@ var NumericTypes_ = struct {
 	RatioF32: "ratio_f32",
 }
 
-func ReadOneNumericTypes(qb *orm.QB, model *NumericTypes) (*NumericTypes, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllNumericTypes(qb *orm.QB) (NumericTypesList, error) {
-	var results NumericTypesList
-	err := qb.ReadAll(
-		func() model.Model { return &NumericTypes{} },
-		func(m model.Model) { results = append(results, m.(*NumericTypes)) },
-	)
-	return results, err
-}
-
 type RefNoColumn struct {
 	IdRef string
 	ParentId int64
@@ -492,23 +389,6 @@ var RefNoColumn_ = struct {
 }{
 	IdRef: "id_ref",
 	ParentId: "parent_id",
-}
-
-func ReadOneRefNoColumn(qb *orm.QB, model *RefNoColumn) (*RefNoColumn, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllRefNoColumn(qb *orm.QB) (RefNoColumnList, error) {
-	var results RefNoColumnList
-	err := qb.ReadAll(
-		func() model.Model { return &RefNoColumn{} },
-		func(m model.Model) { results = append(results, m.(*RefNoColumn)) },
-	)
-	return results, err
 }
 
 func (m *RefNoColumn) SchemaExt() []model.FieldExt {
@@ -559,23 +439,6 @@ var Renamed_ = struct {
 	Id: "id",
 }
 
-func ReadOneRenamed(qb *orm.QB, model *Renamed) (*Renamed, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllRenamed(qb *orm.QB) (RenamedList, error) {
-	var results RenamedList
-	err := qb.ReadAll(
-		func() model.Model { return &Renamed{} },
-		func(m model.Model) { results = append(results, m.(*Renamed)) },
-	)
-	return results, err
-}
-
 type RenamedRef struct {
 	Id string
 	RenamedId string
@@ -621,23 +484,6 @@ var RenamedRef_ = struct {
 }{
 	Id: "id",
 	RenamedId: "renamed_id",
-}
-
-func ReadOneRenamedRef(qb *orm.QB, model *RenamedRef) (*RenamedRef, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllRenamedRef(qb *orm.QB) (RenamedRefList, error) {
-	var results RenamedRefList
-	err := qb.ReadAll(
-		func() model.Model { return &RenamedRef{} },
-		func(m model.Model) { results = append(results, m.(*RenamedRef)) },
-	)
-	return results, err
 }
 
 func (m *RenamedRef) SchemaExt() []model.FieldExt {
@@ -693,23 +539,6 @@ var ForeignRef_ = struct {
 	FixtureId: "fixture_id",
 }
 
-func ReadOneForeignRef(qb *orm.QB, model *ForeignRef) (*ForeignRef, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllForeignRef(qb *orm.QB) (ForeignRefList, error) {
-	var results ForeignRefList
-	err := qb.ReadAll(
-		func() model.Model { return &ForeignRef{} },
-		func(m model.Model) { results = append(results, m.(*ForeignRef)) },
-	)
-	return results, err
-}
-
 func (m *ForeignRef) SchemaExt() []model.FieldExt {
 	return []model.FieldExt{
 		{Field: ForeignRefModel.Fields[1], Ref: "fixture", RefColumn: "id", OnDelete: ""},
@@ -761,23 +590,6 @@ var PointerReceiver_ = struct {
 }{
 	Id: "id",
 	Name: "name",
-}
-
-func ReadOnePointerReceiver(qb *orm.QB, model *PointerReceiver) (*PointerReceiver, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllPointerReceiver(qb *orm.QB) (PointerReceiverList, error) {
-	var results PointerReceiverList
-	err := qb.ReadAll(
-		func() model.Model { return &PointerReceiver{} },
-		func(m model.Model) { results = append(results, m.(*PointerReceiver)) },
-	)
-	return results, err
 }
 
 type UserForm struct {
@@ -845,23 +657,6 @@ var UserForm_ = struct {
 	Password: "password",
 	Bio: "bio",
 	Age: "age",
-}
-
-func ReadOneUserForm(qb *orm.QB, model *UserForm) (*UserForm, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllUserForm(qb *orm.QB) (UserFormList, error) {
-	var results UserFormList
-	err := qb.ReadAll(
-		func() model.Model { return &UserForm{} },
-		func(m model.Model) { results = append(results, m.(*UserForm)) },
-	)
-	return results, err
 }
 
 type LoginForm struct {
@@ -988,23 +783,6 @@ var UserWithComposition_ = struct {
 	HomeAddr: "home_addr",
 }
 
-func ReadOneUserWithComposition(qb *orm.QB, model *UserWithComposition) (*UserWithComposition, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllUserWithComposition(qb *orm.QB) (UserWithCompositionList, error) {
-	var results UserWithCompositionList
-	err := qb.ReadAll(
-		func() model.Model { return &UserWithComposition{} },
-		func(m model.Model) { results = append(results, m.(*UserWithComposition)) },
-	)
-	return results, err
-}
-
 type UserWithNoTilde struct {
 	Id string
 	Nombre string
@@ -1052,23 +830,6 @@ var UserWithNoTilde_ = struct {
 	Nombre: "nombre",
 }
 
-func ReadOneUserWithNoTilde(qb *orm.QB, model *UserWithNoTilde) (*UserWithNoTilde, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllUserWithNoTilde(qb *orm.QB) (UserWithNoTildeList, error) {
-	var results UserWithNoTildeList
-	err := qb.ReadAll(
-		func() model.Model { return &UserWithNoTilde{} },
-		func(m model.Model) { results = append(results, m.(*UserWithNoTilde)) },
-	)
-	return results, err
-}
-
 type ShortAutoInc struct {
 	Id int64
 	Value int64
@@ -1114,23 +875,6 @@ var ShortAutoInc_ = struct {
 }{
 	Id: "id",
 	Value: "value",
-}
-
-func ReadOneShortAutoInc(qb *orm.QB, model *ShortAutoInc) (*ShortAutoInc, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllShortAutoInc(qb *orm.QB) (ShortAutoIncList, error) {
-	var results ShortAutoIncList
-	err := qb.ReadAll(
-		func() model.Model { return &ShortAutoInc{} },
-		func(m model.Model) { results = append(results, m.(*ShortAutoInc)) },
-	)
-	return results, err
 }
 
 type Session struct {
@@ -1183,22 +927,5 @@ var Session_ = struct {
 	Id: "id",
 	ExpiresAt: "expires_at",
 	UpdatedAt: "updated_at",
-}
-
-func ReadOneSession(qb *orm.QB, model *Session) (*Session, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllSession(qb *orm.QB) (SessionList, error) {
-	var results SessionList
-	err := qb.ReadAll(
-		func() model.Model { return &Session{} },
-		func(m model.Model) { results = append(results, m.(*Session)) },
-	)
-	return results, err
 }
 

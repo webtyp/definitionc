@@ -4,7 +4,6 @@ package fixturecrud
 
 import (
 	"webtyp.com/model"
-	"webtyp.com/orm"
 	"webtyp.com/crud"
 )
 
@@ -55,23 +54,6 @@ var Patient_ = struct {
 	Name: "name",
 }
 
-func ReadOnePatient(qb *orm.QB, model *Patient) (*Patient, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllPatient(qb *orm.QB) (PatientList, error) {
-	var results PatientList
-	err := qb.ReadAll(
-		func() model.Model { return &Patient{} },
-		func(m model.Model) { results = append(results, m.(*Patient)) },
-	)
-	return results, err
-}
-
 type Note struct {
 	Id string
 	Text string
@@ -117,23 +99,6 @@ var Note_ = struct {
 }{
 	Id: "id",
 	Text: "text",
-}
-
-func ReadOneNote(qb *orm.QB, model *Note) (*Note, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllNote(qb *orm.QB) (NoteList, error) {
-	var results NoteList
-	err := qb.ReadAll(
-		func() model.Model { return &Note{} },
-		func(m model.Model) { results = append(results, m.(*Note)) },
-	)
-	return results, err
 }
 
 type CodeEntry struct {

@@ -37,8 +37,6 @@ func TestOrmc(t *testing.T) {
 			"func (m *User) ModelName() string { return \"user\" }",
 			"func (m *User) Schema() []model.Field { return UserModel.Fields }",
 			"func (m *User) Pointers() []any { return []any{&m.Id, &m.FirstName, &m.LastName, &m.Email, &m.Score, &m.IsActive, &m.Avatar} }",
-			"func ReadOneUser(qb *orm.QB, model *User) (*User, error) {",
-			"func ReadAllUser(qb *orm.QB) (UserList, error) {",
 			"type UserList []*User",
 			"func (m *User) EncodeFields(w model.FieldWriter) {",
 			"func (m *User) DecodeFields(r model.FieldReader) {",
@@ -47,6 +45,11 @@ func TestOrmc(t *testing.T) {
 		for _, expected := range expectedStrings {
 			if !strings.Contains(content, expected) {
 				t.Errorf("Generated file missing expected string: %s", expected)
+			}
+		}
+		for _, gone := range []string{"webtyp.com/orm", "func ReadOneUser(", "func ReadAllUser("} {
+			if strings.Contains(content, gone) {
+				t.Errorf("the generated model must not reach orm: found %q", gone)
 			}
 		}
 	})

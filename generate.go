@@ -52,22 +52,10 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 	buf.Write(GeneratedHeader + "\n\n")
 	buf.Write(fmt.Sprintf("package %s\n\n", infos[0].PackageName))
 
-	hasORM := false
 	// kindImports collects the packages that non-model kind constructors
 	// (webtyp/input kinds, project-custom kinds) live in, keyed by import path.
 	kindImports := make(map[string]string) // path -> alias used in the scanned source
 	for _, info := range infos {
-		if !info.NoDB {
-			hasORM = true
-		} else {
-			// Check if it has scalar FKs (SchemaExt)
-			for _, f := range info.Fields {
-				if f.Ref != "" && f.Type != model.FieldStruct && f.Type != model.FieldStructSlice {
-					hasORM = true
-					break
-				}
-			}
-		}
 		// Kind constructors (input.Email(), custom kinds) are only WRITTEN into the
 		// output inside the _schemaX literal, which exists only when a field is
 		// excluded — otherwise Schema() returns XModel.Fields and the generated file
@@ -110,9 +98,6 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 	}
 	buf.Write("import (\n")
 	buf.Write("\t\"webtyp.com/model\"\n")
-	if hasORM {
-		buf.Write("\t\"webtyp.com/orm\"\n")
-	}
 
 	if len(kindImports) > 0 {
 		paths := make([]string, 0, len(kindImports))
@@ -400,6 +385,9 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 			if info.ListsOnlyAfterSearch {
 				buf.Write(fmt.Sprintf("func (*%s) ListsOnlyAfterSearch() bool { return %sModel.ListsOnlyAfterSearch }\n\n", info.Name, info.Name))
 			}
+			if info.KeepVersions {
+				buf.Write(fmt.Sprintf("func (*%s) KeepVersions() model.Days { return %sModel.KeepVersions }\n\n", info.Name, info.Name))
+			}
 		}
 
 		writeItem(buf, info)
@@ -415,24 +403,6 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 			for _, f := range info.Fields {
 				buf.Write(fmt.Sprintf("\t%s: \"%s\",\n", f.Name, f.ColumnName))
 			}
-			buf.Write("}\n\n")
-
-			// Typed Read Operations
-			buf.Write(fmt.Sprintf("func ReadOne%s(qb *orm.QB, model *%s) (*%s, error) {\n", info.Name, info.Name, info.Name))
-			buf.Write("\terr := qb.ReadOne()\n")
-			buf.Write("\tif err != nil {\n")
-			buf.Write("\t\treturn nil, err\n")
-			buf.Write("\t}\n")
-			buf.Write("\treturn model, nil\n")
-			buf.Write("}\n\n")
-
-			buf.Write(fmt.Sprintf("func ReadAll%s(qb *orm.QB) (%sList, error) {\n", info.Name, info.Name))
-			buf.Write(fmt.Sprintf("\tvar results %sList\n", info.Name))
-			buf.Write("\terr := qb.ReadAll(\n")
-			buf.Write(fmt.Sprintf("\t\tfunc() model.Model { return &%s{} },\n", info.Name))
-			buf.Write(fmt.Sprintf("\t\tfunc(m model.Model) { results = append(results, m.(*%s)) },\n", info.Name))
-			buf.Write("\t)\n")
-			buf.Write("\treturn results, err\n")
 			buf.Write("}\n\n")
 
 			// SchemaExt
@@ -678,7 +648,7 @@ func itemExpr(f FieldInfo) string {
 }
 
 func writeItem(buf *fmt.Conv, info StructInfo) {
-	var id, label, badge string
+	var id, label, badge, files string
 	var desc []string
 	var pks []string
 	for _, f := range info.Fields {
@@ -692,6 +662,8 @@ func writeItem(buf *fmt.Conv, info StructInfo) {
 			desc = append(desc, itemExpr(f))
 		case model.ItemBadge:
 			badge = itemExpr(f)
+		case model.ItemFiles:
+			files = itemExpr(f)
 		}
 	}
 	if len(pks) > 1 {
@@ -712,6 +684,9 @@ func writeItem(buf *fmt.Conv, info StructInfo) {
 	}
 	if badge != "" {
 		parts = append(parts, "Badge: "+badge)
+	}
+	if files != "" {
+		parts = append(parts, "Files: "+files)
 	}
 	buf.Write(fmt.Sprintf("func (m *%s) Item() model.Item {\n\treturn model.Item{%s}\n}\n\n", info.Name, strings.Join(parts, ", ")))
 }

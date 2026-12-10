@@ -44,6 +44,14 @@ func parseGenerated(path string) (map[string][]model.Field, error) {
 	// preserving backward compatibility with cached module generated files.
 	dbStructs := make(map[string]bool) // structName -> is DB struct
 	for _, decl := range node.Decls {
+		if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.VAR {
+			for _, spec := range gen.Specs {
+				if vs, ok := spec.(*ast.ValueSpec); ok && len(vs.Names) == 1 && strings.HasSuffix(vs.Names[0].Name, "_") {
+					dbStructs[strings.TrimSuffix(vs.Names[0].Name, "_")] = true // <T>_: the column names of a table
+				}
+			}
+			continue
+		}
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Recv != nil {
 			continue // only package-level funcs
@@ -103,7 +111,7 @@ func parseGenerated(path string) (map[string][]model.Field, error) {
 			}
 			// Skip structs without DB helpers — they were generated with orm:no_db.
 			// ModelName() is always emitted (used by form/API layers), but only
-			// structs with ReadOne*/ReadAll* have an actual DB table to sync.
+			// structs with <T>_ (or legacy ReadOne*/ReadAll*) have an actual DB table to sync.
 			if !allAreDB && !dbStructs[structName] {
 				continue
 			}

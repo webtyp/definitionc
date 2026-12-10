@@ -19,7 +19,7 @@ boundaries:
 | `webtyp/model` | field/kind contract (`Definition`, `Field`, `Kind`) | definitionc's INPUT contract |
 | `webtyp/definitionc` | this repo: generator + `cmd/definitionc` | — |
 | `webtyp/ddlc` | DDL migration tool (`tui`) | not a dependency of definitionc anymore |
-| `webtyp/orm` | query/scan/sync runtime | imported by generated read helpers |
+| `webtyp/orm` | query/scan/sync runtime | not imported by generated code: callers read with `qb.ReadOne()` / `qb.ReadList(&list)` |
 | `webtyp/sqlmcp` | MCP provider over the stack | consumer, not a dependency |
 
 definitionc runs in two modes: standalone CLI (`cmd/definitionc`) and **live watcher**
@@ -157,7 +157,6 @@ Hand-written code stays readable and replaceable, and the generator depends on e
 Generated files (`*_gen.go`) import:
 
 - `webtyp/model` — always (schema types).
-- `webtyp/orm` — when the model has DB role (query helpers `*orm.QB`).
 - `webtyp/crud` — when the module declares a `Definition` (`MountOperations` takes a `crud.Registry`).
 - `webtyp/storage` — when a table declares `Rules.Read: model.AddMyBusinessRule` (its `Search` returns `storage.Condition`).
 - The kind constructors' packages (e.g. `webtyp/input`) — `Schema()` re-emits every `Type:` constructor expression **verbatim**; definitionc passes

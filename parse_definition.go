@@ -1,8 +1,10 @@
 package definitionc
 
 import (
+	"bytes"
 	"go/ast"
 	"go/parser"
+	"go/printer"
 	"go/token"
 	"strconv"
 	"strings"
@@ -97,6 +99,8 @@ func (g *Generator) parseDefinition(varName string, expr ast.Expr, file *ast.Fil
 			if id, ok := kv.Value.(*ast.Ident); ok && id.Name == "true" {
 				info.ListsOnlyAfterSearch = true
 			}
+		case "KeepVersions":
+			info.KeepVersions = true // any value: the generated method returns the Definition's own
 		case "Wire":
 			if id, ok := kv.Value.(*ast.Ident); ok && id.Name == "true" {
 				info.Wire = true
@@ -324,6 +328,8 @@ func (g *Generator) parseField(cl *ast.CompositeLit) (FieldInfo, error) {
 			fi.Ref = parseRef(kv.Value)
 		case "ShownInParentForm":
 			fi.ShownInParentForm = exprToBool(kv.Value)
+		case "OneRowPerParent":
+			fi.OneRowPerParent = exprToBool(kv.Value)
 		case "Permitted":
 			g.parsePermitted(kv.Value, &fi)
 		}
@@ -334,6 +340,9 @@ func (g *Generator) parseField(cl *ast.CompositeLit) (FieldInfo, error) {
 	}
 	if fi.ShownInParentForm && (fi.Ref == "" || strings.Contains(fi.Ref, ".")) {
 		return FieldInfo{}, fmt.Err(fmt.Sprintf(errShownInParentNeedsRef, fi.ColumnName))
+	}
+	if fi.OneRowPerParent && !fi.ShownInParentForm {
+		return FieldInfo{}, fmt.Err(fmt.Sprintf(errOneRowNeedsShownInParent, fi.ColumnName))
 	}
 
 	// Composition refs come from the constructor argument, not Ref:
@@ -443,10 +452,14 @@ func (g *Generator) parsePermitted(expr ast.Expr, fi *FieldInfo) {
 	}
 }
 
-const errUnknownItemSlot = "field %s: unknown Item slot %s (use model.ItemLabel, model.ItemDescription or model.ItemBadge)"
+const errUnknownItemSlot = "field %s: unknown Item slot %s (use model.ItemLabel, model.ItemDescription, model.ItemBadge or model.ItemFiles)"
 
 // errShownInParentNeedsRef: ShownInParentForm marks a foreign key, so it rides on a Ref to a Definition of the same
 // package (the parent whose Children() definitionc writes).
+// errOneRowNeedsShownInParent: OneRowPerParent describes how the parent's form shows the child, so it rides on
+// ShownInParentForm.
+const errOneRowNeedsShownInParent = "field %s: OneRowPerParent needs ShownInParentForm (the parent's form shows that one row)"
+
 const errShownInParentNeedsRef = "field %s: ShownInParentForm needs Ref to a Definition of this package (the parent that shows these rows)"
 
 // itemSlotOf maps the selector written in a Definition (model.ItemLabel, or ItemLabel
@@ -463,6 +476,8 @@ func itemSlotOf(expr string) (model.ItemSlot, bool) {
 		return model.ItemDescription, true
 	case "ItemBadge":
 		return model.ItemBadge, true
+	case "ItemFiles":
+		return model.ItemFiles, true
 	case "ItemNone":
 		return model.ItemNone, true
 	}
@@ -475,44 +490,17 @@ func parseRef(expr ast.Expr) string {
 	return s
 }
 
+// exprToString is expr as Go source, exactly as written (go/printer knows every expression: a shift, a chained method),
+// so the generated file and the storage probe compile what the definition says. Printing into memory cannot fail.
 func exprToString(expr ast.Expr) string {
-	switch t := expr.(type) {
-	case *ast.Ident:
-		return t.Name
-	case *ast.SelectorExpr:
-		return exprToString(t.X) + "." + t.Sel.Name
-	case *ast.BasicLit:
-		return t.Value
-	case *ast.UnaryExpr:
-		return t.Op.String() + exprToString(t.X)
-	case *ast.CallExpr:
-		s := exprToString(t.Fun) + "("
-		for i, arg := range t.Args {
-			if i > 0 {
-				s += ", "
-			}
-			s += exprToString(arg)
-		}
-		s += ")"
-		return s
-	case *ast.CompositeLit:
-		s := ""
-		if t.Type != nil {
-			s += exprToString(t.Type)
-		}
-		s += "{"
-		for i, elt := range t.Elts {
-			if i > 0 {
-				s += ", "
-			}
-			s += exprToString(elt)
-		}
-		s += "}"
-		return s
-	case *ast.KeyValueExpr:
-		return exprToString(t.Key) + ": " + exprToString(t.Value)
+	if expr == nil {
+		return ""
 	}
-	return ""
+	var out bytes.Buffer
+	if err := printer.Fprint(&out, token.NewFileSet(), expr); err != nil {
+		return ""
+	}
+	return out.String()
 }
 
 func exprToBool(expr ast.Expr) bool {
