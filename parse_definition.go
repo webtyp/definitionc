@@ -403,6 +403,8 @@ func (g *Generator) parseDBField(expr ast.Expr, fi *FieldInfo) {
 			fi.Unique = exprToBool(kv.Value)
 		case "Revision":
 			fi.Revision = exprToBool(kv.Value)
+		case "EncryptedOnDevice":
+			fi.EncryptedOnDevice = exprToBool(kv.Value)
 		case "AutoInc":
 			fi.AutoInc = exprToBool(kv.Value)
 		case "RefColumn":

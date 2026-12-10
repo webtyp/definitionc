@@ -60,6 +60,8 @@
 
 | Test | Proves |
 |---|---|
+| [TestEncryptedOnDevice_IsCopiedToTheGeneratedSchema](../tests/encrypted_on_device_test.go) | `EncryptedOnDevice: true` is parsed and written to the generated schema |
+|---|---|
 | [TestRevision_IsCopiedToTheGeneratedSchema](../tests/revision_test.go) | `Revision: true` is written into the generated schema literal of its field |
 | [TestRevision_AbsentIsNotWritten](../tests/revision_test.go) | a definition without a revision field generates none |
 | [TestRevision_BadRevisionIsRefused](../tests/revision_test.go) | a `Revision` field that is not an integer is refused |

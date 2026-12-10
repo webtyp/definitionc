@@ -150,7 +150,7 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 				}
 
 				buf.Write(fmt.Sprintf("\t\t{Name: \"%s\", Type: %s", f.ColumnName, f.KindConstructor))
-				if !info.NoDB && (f.PK || f.Unique || f.AutoInc || f.Revision) {
+				if !info.NoDB && (f.PK || f.Unique || f.AutoInc || f.Revision || f.EncryptedOnDevice) {
 					buf.Write(", DB: &model.FieldDB{")
 					var parts []string
 					if f.PK {
@@ -164,6 +164,9 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 					}
 					if f.Revision {
 						parts = append(parts, "Revision: true")
+					}
+					if f.EncryptedOnDevice {
+						parts = append(parts, "EncryptedOnDevice: true")
 					}
 					buf.Write(fmt.Convert(parts).Join(", ").String())
 					buf.Write("}")
@@ -549,8 +552,8 @@ func newModelStub(info StructInfo, defs []StructInfo) *modelStub {
 		if f.Options != "" {
 			field.Options = &model.Definition{Name: refTable(f.Options, info.SourceFile, defs)}
 		}
-		if f.PK || f.Unique || f.AutoInc || f.Revision {
-			field.DB = &model.FieldDB{PK: f.PK, Unique: f.Unique, AutoInc: f.AutoInc, Revision: f.Revision}
+		if f.PK || f.Unique || f.AutoInc || f.Revision || f.EncryptedOnDevice {
+			field.DB = &model.FieldDB{PK: f.PK, Unique: f.Unique, AutoInc: f.AutoInc, Revision: f.Revision, EncryptedOnDevice: f.EncryptedOnDevice}
 		}
 		if f.Maximum > 0 {
 			if field.DB == nil {

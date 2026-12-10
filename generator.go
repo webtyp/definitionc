@@ -37,7 +37,8 @@ type FieldInfo struct {
 	KindArgIdents   []string // bare identifiers passed as direct arguments to the constructor call
 	PK              bool
 	Unique          bool
-	Revision        bool // the integer column that counts the row's updates (model.FieldDB.Revision)
+	Revision          bool // the integer column that counts the row's updates (model.FieldDB.Revision)
+	EncryptedOnDevice bool // model.FieldDB.EncryptedOnDevice: sealed in a device's database
 	NotNull         bool
 	AutoInc         bool
 	Ref             string
@@ -250,10 +251,11 @@ func (s StructInfo) asFields() []model.Field {
 			NotNull:   f.NotNull,
 			OmitEmpty: f.OmitEmpty,
 			DB: &model.FieldDB{
-				PK:       f.PK,
-				Unique:   f.Unique,
-				AutoInc:  f.AutoInc,
-				Revision: f.Revision,
+				PK:                f.PK,
+				Unique:            f.Unique,
+				AutoInc:           f.AutoInc,
+				Revision:          f.Revision,
+				EncryptedOnDevice: f.EncryptedOnDevice,
 			},
 		}
 	}
