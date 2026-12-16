@@ -1,9 +1,9 @@
-webtyp.com/definitioncheck v0.0.16 h1:sI6HvwEU3K8evFW7B0mdugLstxrL57EtX2Xog/7CsQg=
-webtyp.com/definitioncheck v0.0.16/go.mod h1:FBEFJVdv932pYA5OtNaSX1J4Qf6F8w0cXkbgkrpWCpc=
+webtyp.com/definitioncheck v0.0.17 h1:rMACNHywCs/QlMN3E6rmcrE4xgfTOOd3LFL6YpTuiKU=
+webtyp.com/definitioncheck v0.0.17/go.mod h1:2zNWzh0nXjb+B73eh4rT/BSalcck/EPi3xvg6wderg8=
 webtyp.com/fmt v1.0.3 h1:Tb9ZRKOwrRpy+ySEC9mXDEXRH+nsKZA4QZhdmw2hC8I=
 webtyp.com/fmt v1.0.3/go.mod h1:FmTxx713R45J21kbH5JOmKGaaCap3fJPA9Yl2n4Ch7U=
-webtyp.com/model v0.2.34 h1:0lMnxEValYg0SmFKlWzw6Cjn41XKB6GJ1STnpFtDuZw=
-webtyp.com/model v0.2.34/go.mod h1:UQYKPyr+VmirnvSoWNmFgUDAijSlT2x3Ynn/QpUbkoU=
+webtyp.com/model v0.2.35 h1:NMMXmyZpVIdHUTA3DZEhA8JYn51pSyXKS7xfNY7xrfI=
+webtyp.com/model v0.2.35/go.mod h1:UQYKPyr+VmirnvSoWNmFgUDAijSlT2x3Ynn/QpUbkoU=
 webtyp.com/modfind v0.0.11 h1:CQDpcjHJNnBLSTYrlK5pEFZT54I91lXlIwXOpadVUcY=
 webtyp.com/modfind v0.0.11/go.mod h1:jEi1SwQK6pzP//tQkh6Jz+b4Kl/UtE6Iw9hH22UFRYI=
 webtyp.com/msgtype v0.1.0 h1:TQszRqVpn3tWMCt68ZGgehISd/SiEFd1JD/DF6cz+eI=

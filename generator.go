@@ -83,6 +83,7 @@ type StructInfo struct {
 	Rules                RulesInfo // Definition.Rules as written
 	MFA                  uint8     // Definition.MFA as written (a set of actions)
 	ExternalCalls        []model.ExternalCallDefinition
+	Indexes              []model.Index
 	SourceFile           string
 	// ImportPath and Qualifier are set only on a read-only entity a module lists from another package
 	// (Entities: []model.Definition{me.MeModel}): its import path and the name definition.go calls it by ("me").
@@ -268,6 +269,7 @@ func checkResolved(info StructInfo) error {
 	def := model.Definition{
 		Name: info.ModelName, Fields: info.asFields(), Wire: info.Wire, ListsOnlyAfterSearch: info.ListsOnlyAfterSearch,
 		Allow: model.Action(info.Allow), Rules: info.Rules.modelRules(), MFA: model.Action(info.MFA),
+		Indexes: info.Indexes,
 	}
 	if err := definitioncheck.CheckRules(def); err != nil {
 		return fmt.Errf("%s: %s", info.Name+"Model", err.Error())

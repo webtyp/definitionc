@@ -135,6 +135,12 @@ func (g *Generator) parseDefinition(varName string, expr ast.Expr, file *ast.Fil
 				return nil, err
 			}
 			info.ExternalCalls = calls
+		case "Indexes":
+			indexes, err := parseIndexes(varName, kv.Value)
+			if err != nil {
+				return nil, err
+			}
+			info.Indexes = indexes
 		}
 	}
 
@@ -170,7 +176,7 @@ func (g *Generator) parseDefinition(varName string, expr ast.Expr, file *ast.Fil
 	if info.NoDB && !info.Wire && info.Allow == uint8(model.Read) && info.Rules.Read != uint8(model.AddMyBusinessRule) {
 		return nil, fmt.Errf("%s: a model without a table has no default read; declare Rules: model.Rules{Read: model.AddMyBusinessRule} and write its rule", varName)
 	}
-	if (!info.NoDB || info.Allow == uint8(model.Read)) && !info.Wire {
+	if generatesAllow(*info) {
 		for _, f := range info.Fields {
 			if strings.EqualFold(f.Name, "allow") || strings.EqualFold(f.ColumnName, "allow") {
 				return nil, fmt.Errf("%s: a field named allow collides with the generated Allow() method; rename the column", varName)
@@ -651,6 +657,46 @@ func parseExternalCalls(varName string, expr ast.Expr) ([]model.ExternalCallDefi
 			return nil, fmt.Errf("%s: %s", varName, err.Error())
 		}
 		out = append(out, def)
+	}
+	return out, nil
+}
+
+func parseIndexes(varName string, expr ast.Expr) ([]model.Index, error) {
+	cl, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return nil, fmt.Errf("%s: Indexes must be a slice literal []model.Index{...}", varName)
+	}
+	var out []model.Index
+	for _, elt := range cl.Elts {
+		itemCl, ok := elt.(*ast.CompositeLit)
+		if !ok {
+			continue
+		}
+		var ix model.Index
+		for _, itemElt := range itemCl.Elts {
+			kv, ok := itemElt.(*ast.KeyValueExpr)
+			if !ok {
+				continue
+			}
+			switch exprToString(kv.Key) {
+			case "Fields":
+				fieldsCl, ok := kv.Value.(*ast.CompositeLit)
+				if !ok {
+					return nil, fmt.Errf("%s: Index.Fields must be a []string{...} literal", varName)
+				}
+				for _, fElt := range fieldsCl.Elts {
+					if lit, ok := fElt.(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						val, _ := strconv.Unquote(lit.Value)
+						ix.Fields = append(ix.Fields, val)
+					}
+				}
+			case "Unique":
+				if id, ok := kv.Value.(*ast.Ident); ok {
+					ix.Unique = id.Name == "true"
+				}
+			}
+		}
+		out = append(out, ix)
 	}
 	return out, nil
 }

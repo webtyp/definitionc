@@ -61,6 +61,8 @@
 | Test | Proves |
 |---|---|
 | [TestEncryptedOnDevice_IsCopiedToTheGeneratedSchema](../tests/encrypted_on_device_test.go) | `EncryptedOnDevice: true` is parsed and written to the generated schema |
+| [TestIndexes_GeneratesIndexesMethod](../tests/indexes_test.go) | `Indexes` generates `Indexes() []model.Index` |
+| [TestIndexes_RejectsInvalidIndex](../tests/indexes_test.go) | an invalid `Index` is rejected via `definitioncheck.CheckRules` |
 |---|---|
 | [TestRevision_IsCopiedToTheGeneratedSchema](../tests/revision_test.go) | `Revision: true` is written into the generated schema literal of its field |
 | [TestRevision_AbsentIsNotWritten](../tests/revision_test.go) | a definition without a revision field generates none |
@@ -144,6 +146,7 @@ Files are in the root of the module (`*_test.go`).
 | Test | Proves |
 |---|---|
 | [TestWireList_OnlyForModelsSomeoneCanList](../tests/wire_list_test.go) | an unexported pure wire model gets no `List` (dead code nobody can use); an exported one keeps it |
+| [TestWireList_ReadModelIsListable](../tests/wire_list_test.go) | a wire model with `Allow` generates `Allow()` on both the row and its `List` so screens can list it |
 | [TestModule_KeepVersionsIsGenerated](../tests/module_gen_test.go) | `KeepVersions: model.Years(15)` generates `KeepVersions()`; a definition without it does not |
 | [TestParseGenerated_DescriptorMarksTable](../parse_generated_test.go) | `<T>_` marks a table when `ReadOne`/`ReadAll` are absent |
 | [TestOrmc](../tests/definitionc_test.go) | generates `definition_gen.go` without `orm` and verifies `Order` foreign keys |

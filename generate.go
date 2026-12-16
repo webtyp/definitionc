@@ -382,7 +382,7 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 		buf.Write("\treturn model.ValidateFields(action, m)\n")
 		buf.Write("}\n\n")
 
-		if !info.Wire && (!info.NoDB || info.Allow == uint8(model.Read)) {
+		if generatesAllow(info) {
 			buf.Write(fmt.Sprintf("func (*%s) Allow() model.Action     { return %sModel.Allow }\n", info.Name, info.Name))
 			buf.Write(fmt.Sprintf("func (*%sList) Allow() model.Action { return %sModel.Allow }\n\n", info.Name, info.Name))
 			if info.ListsOnlyAfterSearch {
@@ -397,6 +397,10 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 		writeChildren(buf, info, defs, sourceFile)
 
 		if !info.NoDB {
+			if len(info.Indexes) > 0 {
+				buf.Write(fmt.Sprintf("func (*%s) Indexes() []model.Index { return %sModel.Indexes }\n\n", info.Name, info.Name))
+			}
+
 			// Metadata Descriptors
 			buf.Write(fmt.Sprintf("var %s_ = struct {\n", info.Name))
 			for _, f := range info.Fields {
@@ -446,6 +450,14 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 		return err
 	}
 	return o.finishModule(code, sourceFile)
+}
+
+// generatesAllow: the model answers an action, so its row and its list carry Allow() and a screen can list it.
+func generatesAllow(info StructInfo) bool {
+	if info.Wire {
+		return info.Allow != 0
+	}
+	return !info.NoDB || info.Allow == uint8(model.Read)
 }
 
 // refTable is the table a foreign key points at. A Definition of the same package is found by its
