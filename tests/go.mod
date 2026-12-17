@@ -6,7 +6,7 @@ module webtyp.com/definitionc/tests
 go 1.26.8
 
 require (
-	webtyp.com/definitionc v0.1.58
+	webtyp.com/definitionc v0.1.59
 	webtyp.com/json v0.5.40
 	webtyp.com/model v0.2.35
 	webtyp.com/time v0.6.8
