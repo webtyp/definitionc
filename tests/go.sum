@@ -1,7 +1,7 @@
 webtyp.com/calendar v0.1.1 h1:/omb6BqN2P4eMh2MPPFHUE/28J7TDNi4eug8gm0qLYI=
 webtyp.com/calendar v0.1.1/go.mod h1:vFKIpJSQhMMzXQBXcGsHjnxA8HdLtF/RmNlYFqgQ7Vs=
-webtyp.com/definitioncheck v0.0.18 h1:Pt9PCAoMCIE8XuoPh8kWHYlEW3q+29ZxkSrxCgxL3BE=
-webtyp.com/definitioncheck v0.0.18/go.mod h1:RCkuFKszx6SEnwPlvZTyInjeftGcOR4iutN7uSsS09k=
+webtyp.com/definitioncheck v0.0.20 h1:viMnECWbhGvCLA1DXVpdfLqXLH+dPCht00YeuiukyNk=
+webtyp.com/definitioncheck v0.0.20/go.mod h1:DnrD3D16GfYTFT6gKa8xKaDKJns+YWbAtt35O1p7ZZ4=
 webtyp.com/escape v0.1.0 h1:LvAiviOM15TUiJBUK4CO7TLp3oAQ+GoKunaVTVKsklA=
 webtyp.com/escape v0.1.0/go.mod h1:77ZTqob2u8NA2FUu723FzajXwcTk4ddlWWLXtKyOfO4=
 webtyp.com/fmt v1.0.4 h1:0qkCXnh0BRl3v/k32a5M4zSyu48d4p9PeQvPMvUCVcw=

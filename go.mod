@@ -10,4 +10,4 @@ require (
 
 require webtyp.com/msgtype v0.1.2
 
-require webtyp.com/definitioncheck v0.0.18
+require webtyp.com/definitioncheck v0.0.20
