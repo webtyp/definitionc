@@ -133,10 +133,11 @@ var AddressModel = model.Definition{
 	},
 }
 
+// UserWithCompositionModel nests a struct, so it is a read model (no DB): a table column holds one value.
 var UserWithCompositionModel = model.Definition{
 	Name: "user_with_composition",
 	Fields: model.Fields{
-		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}},
+		{Name: "id", Type: model.Text()},
 		{Name: "name", Type: model.Text()},
 		{Name: "home_addr", Type: model.Struct(&AddressModel)},
 	},

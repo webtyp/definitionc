@@ -266,8 +266,14 @@ func (s StructInfo) asFields() []model.Field {
 // checkResolved runs definitioncheck.CheckRules on a model once its field kinds are resolved, so the checks that read
 // the field types (a Revision field must be an integer) see them. The rules themselves were judged at parse time.
 func checkResolved(info StructInfo) error {
+	fields := info.asFields()
+	for i, f := range info.Fields {
+		if !f.HasDB {
+			fields[i].DB = nil // judged as written: a model with no DB field has no table (it may nest)
+		}
+	}
 	def := model.Definition{
-		Name: info.ModelName, Fields: info.asFields(), Wire: info.Wire, ListsOnlyAfterSearch: info.ListsOnlyAfterSearch,
+		Name: info.ModelName, Fields: fields, Wire: info.Wire, ListsOnlyAfterSearch: info.ListsOnlyAfterSearch,
 		Allow: model.Action(info.Allow), Rules: info.Rules.modelRules(), MFA: model.Action(info.MFA),
 		Indexes: info.Indexes,
 	}

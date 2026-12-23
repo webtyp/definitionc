@@ -770,19 +770,6 @@ func (m *UserWithComposition) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
 
-func (*UserWithComposition) Allow() model.Action     { return UserWithCompositionModel.Allow }
-func (*UserWithCompositionList) Allow() model.Action { return UserWithCompositionModel.Allow }
-
-var UserWithComposition_ = struct {
-	Id string
-	Name string
-	HomeAddr string
-}{
-	Id: "id",
-	Name: "name",
-	HomeAddr: "home_addr",
-}
-
 type UserWithNoTilde struct {
 	Id string
 	Nombre string
