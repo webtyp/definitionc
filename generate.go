@@ -388,6 +388,9 @@ func (o *Generator) GenerateForFile(infos []StructInfo, sourceFile string) error
 			if info.ListsOnlyAfterSearch {
 				buf.Write(fmt.Sprintf("func (*%s) ListsOnlyAfterSearch() bool { return %sModel.ListsOnlyAfterSearch }\n\n", info.Name, info.Name))
 			}
+			if info.OneRecordPerTenant {
+				buf.Write(fmt.Sprintf("func (*%s) OneRecordPerTenant() bool { return %sModel.OneRecordPerTenant }\n\n", info.Name, info.Name))
+			}
 			if info.KeepVersions {
 				buf.Write(fmt.Sprintf("func (*%s) KeepVersions() model.Days { return %sModel.KeepVersions }\n\n", info.Name, info.Name))
 			}

@@ -311,6 +311,25 @@ func TestModule_ListsOnlyAfterSearchIsGenerated(t *testing.T) {
 	}
 }
 
+// A table that holds one record per organization says so through a generated method crud and crudview read.
+func TestModule_OneRecordPerTenantIsGenerated(t *testing.T) {
+	const want = "func (*Patient) OneRecordPerTenant() bool { return PatientModel.OneRecordPerTenant }"
+	flagged := moduleSource("PatientModel", strings.Replace(patientModel, "Name:  \"patient\",", "Name:  \"patient\", OneRecordPerTenant: true,", 1))
+	dir, err := generate(t, flagged, file{"module.go", moduleType})
+	if err != nil {
+		t.Fatalf("Run failed: %v", err)
+	}
+	wantContains(t, squash(read(t, dir, "definition_gen.go")), want)
+
+	dir, err = generate(t, moduleSource("PatientModel", patientModel), file{"module.go", moduleType})
+	if err != nil {
+		t.Fatalf("Run failed: %v", err)
+	}
+	if strings.Contains(read(t, dir, "definition_gen.go"), "OneRecordPerTenant()") {
+		t.Error("a definition without the flag generated OneRecordPerTenant()")
+	}
+}
+
 func TestModule_KeepVersionsIsGenerated(t *testing.T) {
 	const want = "func (*Patient) KeepVersions() model.Days { return PatientModel.KeepVersions }"
 	flagged := moduleSource("PatientModel", strings.Replace(patientModel, "Name:  \"patient\",", "Name:  \"patient\", KeepVersions: model.Years(15),", 1))

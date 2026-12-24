@@ -26,6 +26,7 @@
 | [TestModule_MountsAStoredEntity](../tests/module_gen_test.go) | a table entity is mounted through `reg.AddStoredEntity` with its hooks, and has no `Delete` hook without a rule |
 | [TestModule_StandardActionsHaveNoHook](../tests/module_gen_test.go) | `HaveNoBusinessRule` actions mount no hook and create no rule file |
 | [TestModule_ListsOnlyAfterSearchIsGenerated](../tests/module_gen_test.go) | `ListsOnlyAfterSearch: true` generates `ListsOnlyAfterSearch()`; a definition without it does not |
+| [TestModule_OneRecordPerTenantIsGenerated](../tests/module_gen_test.go) | `OneRecordPerTenant: true` generates `OneRecordPerTenant()`; a definition without it does not |
 | [TestModule_MFAIsCarriedToTheStoredEntity](../tests/module_gen_test.go) | the `MFA` of the model reaches the stored entity |
 | [TestModule_StorePerEntity](../tests/module_gen_test.go) | each table entity gets its own `Store<Entity>()` line |
 | [TestModule_DeleteHook](../tests/module_gen_test.go) | a `Delete` rule is mounted as the `Delete` hook |

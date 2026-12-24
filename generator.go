@@ -78,6 +78,7 @@ type StructInfo struct {
 	NoDB                 bool
 	Wire                 bool // model.Definition{Wire: true}: a transport format, never a form
 	ListsOnlyAfterSearch bool // model.Definition{ListsOnlyAfterSearch: true}: definitionc generates ListsOnlyAfterSearch()
+	OneRecordPerTenant   bool // model.Definition{OneRecordPerTenant: true}: definitionc generates OneRecordPerTenant()
 	KeepVersions         bool // model.Definition{KeepVersions: …}: definitionc generates KeepVersions()
 	Allow                uint8
 	Rules                RulesInfo // Definition.Rules as written
@@ -273,7 +274,7 @@ func checkResolved(info StructInfo) error {
 		}
 	}
 	def := model.Definition{
-		Name: info.ModelName, Fields: fields, Wire: info.Wire, ListsOnlyAfterSearch: info.ListsOnlyAfterSearch,
+		Name: info.ModelName, Fields: fields, Wire: info.Wire, ListsOnlyAfterSearch: info.ListsOnlyAfterSearch, OneRecordPerTenant: info.OneRecordPerTenant,
 		Allow: model.Action(info.Allow), Rules: info.Rules.modelRules(), MFA: model.Action(info.MFA),
 		Indexes: info.Indexes,
 	}
