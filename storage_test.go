@@ -223,6 +223,36 @@ var UserModel = model.Definition{
 	}
 }
 
+// input.Select documents a closed list of options, and the probe that asks a kind for its storage did not compile with
+// one: in it, fmt was the standard library's.
+func TestProbe_AKindWithItsOptionsCompiles(t *testing.T) {
+	src := `package p
+import (
+	"webtyp.com/fmt"
+	"webtyp.com/input"
+	"webtyp.com/model"
+)
+var UserModel = model.Definition{
+	Name: "user",
+	Fields: model.Fields{
+		{Name: "theme", Type: input.Select(fmt.KeyValue{Key: "a", Value: "A"})},
+	},
+}
+`
+	g := New()
+	var probe string
+	g.probeRunner = func(mainContent, workDir string) (string, error) {
+		probe = mainContent
+		return fmt.Sprintf("0=%d\n", int(model.FieldText)), nil
+	}
+	if _, err := parseAndResolve(t, g, src); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(probe, "\t\"webtyp.com/fmt\"\n") || strings.Contains(probe, "\t\"fmt\"\n") {
+		t.Errorf("the probe does not see fmt.KeyValue:\n%s", probe)
+	}
+}
+
 func TestProbe_CompositionKindStorage_HardError(t *testing.T) {
 	src := `package p
 import (

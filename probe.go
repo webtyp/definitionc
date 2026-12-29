@@ -40,7 +40,14 @@ func (g *Generator) runProbe(probes []fieldProbe, infos []StructInfo) ([]probeRe
 	}
 
 	var buf bytes.Buffer
-	buf.WriteString("package main\n\nimport (\n\t\"fmt\"\n")
+	buf.WriteString("package main\n\nimport (\n\tout \"fmt\"\n")
+	for _, p := range probes {
+		// A closed list is written with webtyp.com/fmt: input.Select(fmt.KeyValue{…}).
+		if strings.Contains(p.expr, "fmt.") {
+			buf.WriteString("\t\"webtyp.com/fmt\"\n")
+			break
+		}
+	}
 	for _, path := range pkgPaths {
 		buf.WriteString(fmt.Sprintf("\t%s \"%s\"\n", pkgs[path], path))
 	}
@@ -55,7 +62,7 @@ func (g *Generator) runProbe(probes []fieldProbe, infos []StructInfo) ([]probeRe
 		} else {
 			expr = alias + "." + constructor
 		}
-		buf.WriteString(fmt.Sprintf("\tfmt.Printf(\"%d=%%d\\n\", int(%s.Storage()))\n", i, expr))
+		buf.WriteString(fmt.Sprintf("\tout.Printf(\"%d=%%d\\n\", int(%s.Storage()))\n", i, expr))
 	}
 	buf.WriteString("}\n")
 

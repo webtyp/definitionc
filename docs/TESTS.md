@@ -106,6 +106,7 @@ Files are in the root of the module (`*_test.go`).
 | [TestKind_UnknownPackageAlias_HardError](../storage_test.go) | a kind from an unknown package alias is a hard error |
 | [TestKind_LocalKind_HardError](../storage_test.go) | a kind declared in the scanned package is a hard error |
 | [TestProbe_Failure_SurfacesOutputVerbatim](../storage_test.go) | a failing probe reports the compiler output unchanged |
+| [TestProbe_AKindWithItsOptionsCompiles](../storage_test.go) | `input.Select(fmt.KeyValue{…})`, a closed list of options, compiles in the probe that asks a kind for its storage |
 | [TestProbe_CompositionKindStorage_HardError](../storage_test.go) | a probed kind with composition storage is a hard error |
 | [TestProbe_GeneratedSource_And_Resolution](../storage_test.go) | the probe's generated source resolves the real `Storage()` |
 | [TestGenerate_ProbedKind_EmitsPackageImport](../storage_test.go) | a probed kind's package is imported by the generated file |
